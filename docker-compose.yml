@@ -1,0 +1,46 @@
+
+
+services:
+  # Backend Laravel (PHP Artisan Serve)
+  backend:
+    build:
+      context: ./SenEmploi-backend
+      dockerfile: Dockerfile
+    container_name: senemploi-backend
+    restart: unless-stopped
+    volumes:
+      - ./SenEmploi-backend:/var/www
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - DB_CONNECTION=sqlite
+      -  DB_DATABASE=/var/www/database/database.sqlite
+    command: >
+      sh -c "composer install && 
+             php artisan migrate --force && 
+             php artisan serve --host=0.0.0.0 --port=8000"
+    networks:
+      - senemploi-network
+
+  # Frontend (Vite Dev Server)
+  frontend:
+    build:
+      context: ./SenEmploi-frontend
+      dockerfile: Dockerfile.dev
+    container_name: senemploi-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./SenEmploi-frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - senemploi-network
+
+networks:
+  senemploi-network:
+    driver: bridge
